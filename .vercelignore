@@ -1,0 +1,12 @@
+work/
+.next/
+coverage/
+runtime/
+runner/
+runner-v2/
+briefing-worker/
+.recovery/
+config/
+.env*
+.credentials/
+*.tsbuildinfo

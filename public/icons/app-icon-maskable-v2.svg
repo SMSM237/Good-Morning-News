@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="뉴스 브리핑 마스커블 N 로고">
+  <rect width="512" height="512" fill="#050505"/>
+  <path fill="#f5f5f2" d="M136 320V120H200L312 240V120H376V320H312L200 200V320Z"/>
+  <rect x="214" y="344" width="36" height="36" fill="#2d75ff"/>
+  <rect x="258" y="344" width="36" height="36" fill="#ffd900"/>
+  <rect x="302" y="344" width="36" height="36" fill="#ff2539"/>
+</svg>
