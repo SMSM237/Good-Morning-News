@@ -1,12 +1,12 @@
 # 로컬 제목 우선 브리핑 워커
 
-> 공개 소스 사본에는 아래에서 설명하는 프로젝트 전용 런타임, 모델, 무결성 매니페스트, 설치 도구 및 운영 기록이 포함되어 있지 않습니다. 별도 환경 준비 없이 예약 수집은 실행할 수 없습니다. 공개본에서는 `DIGEST_API_URL`과 별도의 `DIGEST_ALLOWED_HOST`를 둘 다 설정해야 게시·푸시 대상 호스트 검증이 통과합니다. 먼저 루트 [README](../README.md)의 설정과 제약을 확인하세요.
+> 처음 설치할 때는 루트 [README](../README.md)의 단계별 안내를 따르세요. 모델과 실행 파일은 직접 내려받아야 하며, 공개본에는 그 파일들을 확인하는 [검증 목록](runtime-manifest.b11669.json)이 포함되어 있습니다. 게시·푸시에는 `DIGEST_API_URL`과 별도의 `DIGEST_ALLOWED_HOST`를 모두 설정해야 합니다.
 
 이 폴더는 이전 `runner/`, `runner-v2/`, MCP 및 클라우드 AI를 실행 경로로 사용하지 않습니다. 뉴스와 자동차 목록에는 매체가 제공한 제목·출처·발행시각·원문 링크만 게시합니다. 로컬 `gpt-oss-20b-MXFP4`는 관심 분야 분류, 관련성 판단과 같은 사건의 중복 후보 판정에만 사용됩니다. 기기 설정·책갈피·주차/주유/충전 패널·쇼핑 기존 데이터는 변경하지 않습니다.
 
 ## 실행
 
-프로젝트 루트의 `runtime/node/node.exe`(Node 24)로 다음 파일을 실행합니다. `runtime/powershell/`도 이 프로젝트 전용 복사본입니다. Codex 캐시나 이전 작업 폴더가 없어도 실행됩니다. Windows 예약 작업의 숨김 실행 파일은 `register-tasks.ps1`에서 이 명령을 호출합니다.
+수동 실행에는 설치한 Node.js 24를 사용할 수 있습니다. `register-tasks.ps1`로 Windows 예약 작업을 등록할 때만 프로젝트 루트의 `runtime/node/node.exe`와 `runtime/powershell/pwsh.exe`가 필요합니다. 모델과 llama.cpp는 별도의 `briefing-worker/runtime/`에 둡니다.
 
 ```text
 node briefing-worker/cli.mjs prepare
@@ -41,13 +41,13 @@ node --test briefing-worker/worker.node.mjs
 
 `data/state.sqlite`에 최근 작업 후보·제목·원문 링크·분류·재시도·발송 전 게시 확인 영수증을 보관합니다. 본문이나 새 요약은 저장하지 않습니다. RSS가 제공하는 짧은 설명은 분류 입력에만 사용합니다. SQLite 작업 기록은 7일 기준으로 정리하며, 앱 책갈피는 기기 URL-only 저장 방식을 그대로 유지합니다. 게시 토큰은 상위 `.env.local`에서 읽고 로그에는 쓰지 않습니다.
 
-`.env.local`의 기존 `DIGEST_API_URL`과 `INGEST_TOKEN`을 그대로 사용합니다. `DIGEST_INGEST_TOKEN` 이름도 호환되며 둘 다 있으면 이 이름을 우선합니다. 기존 키를 바꾸거나 복제할 필요는 없습니다. 수집에는 API 키가 필요하지 않습니다. NAVER API HUB/Currents 가입·키 연결은 활성화하지 않았습니다.
+별도 설치 시 `.env.local`에 본인 `DIGEST_API_URL`, `DIGEST_ALLOWED_HOST`, `INGEST_TOKEN`을 설정합니다. 워커는 호환용 `DIGEST_INGEST_TOKEN`도 읽지만, 웹 알림 구독과 동일한 값이 사용되도록 새 설치에서는 `INGEST_TOKEN`만 사용하세요. RSS 수집 및 로컬 모델 실행에 API 키는 필요하지 않습니다.
 
 게시 후 `/api/briefing/status?date=YYYY-MM-DD`를 같은 Bearer 토큰으로 조회하여 날짜·생성시각·실제 건수와 제목/출처/원문 링크/발행시각의 정규화 SHA-256이 모두 일치해야 게시 확인 영수증을 만듭니다. 같은 건수라도 내용이 다르면 성공으로 기록하지 않습니다. 이 상태 API의 토큰 확인 RPC가 아직 설치되지 않은 환경에서는 502로 중단하며 인증을 우회하지 않습니다.
 
 `runtime/`은 외부에 공개하지 않는 운영 로컬 자산입니다. `manifest.json`의 모델·실행 파일·DLL 크기와 SHA-256을 모델 시작 전에 확인합니다. 무작위 인증키와 임의 포트를 사용하여 `127.0.0.1`에만 열고, 작업 완료 시 해당 프로세스를 종료합니다. 비정상 종료 후에는 기록된 PID·실행 파일·모델·포트·생성시각이 모두 일치할 때에만 이전 소유 프로세스를 정리합니다.
 
-일상 수집에는 일회성 설치 도구를 불러오지 않습니다. 이 공개본에는 설치 도구와 `runtime/` 자체가 포함되어 있지 않으므로 별도 준비가 필요합니다.
+일상 수집에 별도 설치 프로그램은 사용하지 않습니다. 공개본은 바이너리를 동봉하지 않으며, [메인 README](../README.md)에서 검증 목록과 함께 설치 방법을 안내합니다.
 
 ## 출처와 결과 한계
 

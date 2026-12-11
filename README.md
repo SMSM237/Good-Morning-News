@@ -47,65 +47,144 @@
 
 사용 기술: Next.js 16, React 19, TypeScript, Supabase, Web Push, Node.js, SQLite. 패키지 버전은 `package.json`과 `pnpm-lock.yaml`을 확인하세요.
 
-## 시작하기: 웹 개발 환경
+## 설치부터 첫 브리핑까지
 
-1. Node.js 24와 `package.json`에 지정된 pnpm 버전을 준비합니다.
-2. 저장소를 내려받아 패키지를 설치합니다.
+**소스 설치 → 모델과 실행기 준비 → PC에서 첫 수집 → Supabase 설정 → 웹 배포와 첫 게시 → 예약 실행** 순서입니다. 클라우드 계정 없이 수집만 시험하려면 3단계까지 진행하면 됩니다. 모델은 Windows PC에서 실행되며, Vercel에 올리지 않습니다.
 
-   ```powershell
-   git clone https://github.com/SMSM237/Good-Morning-News.git
-   cd Good-Morning-News
-   pnpm install --frozen-lockfile
-   ```
+### 1. 소스와 개발 도구 설치
 
-3. `.env.example`을 `.env.local`로 복사하고 직접 만든 서비스의 설정을 입력합니다. `.env.local`이나 비밀값은 Git에 올리지 마세요.
-4. `pnpm dev`를 실행한 뒤 터미널에 표시되는 로컬 주소를 엽니다.
-
-웹 화면을 여는 것과 실제 뉴스 수집·게시·알림이 동작하는 것은 별개입니다. 해당 기능에는 아래의 Supabase, 푸시 및 로컬 워커 설정이 필요합니다.
-
-## 환경 변수
-
-| 변수 | 용도 |
-| --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | 본인 Supabase 프로젝트 주소 |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | RLS로 제한된 브라우저 공개 키. 관리자·서비스 역할 키를 넣지 마세요 |
-| `DIGEST_API_URL` | 워커가 게시할 본인 브리핑 서비스의 HTTPS 주소 |
-| `DIGEST_ALLOWED_HOST` | 인증 토큰을 전송해도 되는 정확한 호스트명. `DIGEST_API_URL`의 호스트와 일치해야 합니다 |
-| `INGEST_TOKEN` | 기사 게시 및 발송 API 인증에 사용하는 비밀값 |
-| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | 알림 구독에 사용하는 VAPID 공개 키 |
-| `VAPID_PRIVATE_KEY` | 서버 전용 VAPID 개인 키. 클라이언트에 노출하면 안 됩니다 |
-| `VAPID_SUBJECT` | Web Push 발송자 연락처 또는 HTTPS URL |
-| `NAVER_MAP_CLIENT_ID` | 선택 사항: 지도 표시 설정 |
-| `OPINET_API_KEY` | 선택 사항: 유가 정보 설정. 서버에서만 사용하세요 |
-
-접두사 `NEXT_PUBLIC_`가 붙은 값은 브라우저 코드에 노출될 수 있습니다. `INGEST_TOKEN`, `VAPID_PRIVATE_KEY`, `OPINET_API_KEY` 등 비밀값에는 이 접두사를 붙이지 마세요. Vercel 등 호스팅 환경에도 필요한 값을 별도 등록해야 합니다.
-
-### 데이터베이스와 발송 설정
-
-1. 본인의 Supabase 프로젝트를 만들고 `supabase/migrations/`의 SQL을 **파일명 순서대로** 검토·적용합니다. 기존 데이터베이스에 적용하기 전에는 백업과 호환성 확인이 필요합니다.
-2. 게시 토큰 원문은 서버와 워커에만 보관하고, 토큰의 SHA-256 해시를 마이그레이션에서 사용하는 비공개 설정에 등록합니다. 자세한 내용은 `supabase/README.md`와 SQL을 확인하세요.
-3. VAPID 키 쌍을 생성해 공개 키와 개인 키를 각각 지정합니다. 키를 바꾸면 기존 기기의 알림 재구독이 필요할 수 있습니다.
-4. 각 외부 서비스의 요금·무료 한도·사용 조건과 접근 정책은 직접 확인하세요.
-
-## 로컬 수집 및 예약 실행
-
-워커는 RSS에서 제목·짧은 설명·출처·시각·원문 링크를 수집합니다. 로컬 `gpt-oss-20b-MXFP4` 모델은 분야·관련성·유사 사건을 판단하며, 기사 요약은 생성하지 않습니다. 결과는 SQLite에 순차 저장됩니다. 중복 여부가 불확실하면 기사를 보존하거나 재검토하고, 한 출처의 실패가 다른 출처 결과를 지우지 않도록 합니다.
-
-기본 운영 시간은 한국시간 기준 준비 05:50, 독립 알림 07:00, 보완 07:15~12:00입니다. 한 번의 준비·보완 시간과 하루 모델 처리 예산에 상한이 있습니다. PC가 켜져 있고 로그인 및 네트워크 연결이 유지되어야 하며, 서버 접수 성공과 휴대폰 알림 표시 성공은 다릅니다.
-
-**이 저장소에는 모델 파일, 모델 서버 실행 파일, 무결성 확인용 런타임 매니페스트, 전용 Node·PowerShell 실행 파일 또는 과거 런타임 설치 도구가 포함되어 있지 않습니다.** 따라서 클론 후에는 웹 소스와 테스트를 살펴볼 수 있지만, 로컬 모델 기반 예약 수집을 그대로 재현할 수는 없습니다. `briefing-worker/local-runtime.mjs`, `register-tasks.ps1`과 [워커 안내](briefing-worker/README.md)의 경로·검증 요구 사항에 맞는 신뢰할 수 있는 실행 환경을 별도로 준비하고 검증해야 합니다. 이 저장소만으로 원클릭 설치가 완료된다고 가정하지 마세요.
-
-워커 환경을 준비한 이후의 명령 예시입니다.
+[Git](https://git-scm.com/downloads), [Node.js 24 LTS](https://nodejs.org/en/download), [pnpm](https://pnpm.io/installation)을 준비하세요. 아래는 **Windows 64비트(x64)** 방식을 기준으로 합니다. 수집기와 예약 실행 절차는 현재 Windows용입니다.
 
 ```powershell
-node briefing-worker/cli.mjs status
-node briefing-worker/cli.mjs collect --manual --minutes 10 --no-publish
-node briefing-worker/cli.mjs snapshot --date YYYY-MM-DD
+git clone https://github.com/SMSM237/Good-Morning-News.git
+cd Good-Morning-News
+node --version
+pnpm --version
+pnpm install --frozen-lockfile
 ```
 
-`--no-publish`가 없으면 실제 서버에 게시할 수 있습니다. `publish`와 `notify.mjs`는 각각 실제 게시와 알림 발송을 수행하므로 설정을 검증하고 대상 서비스에 대한 권한을 확인한 뒤에만 실행하세요. 테스트 알림도 실제 기기에 표시될 수 있습니다.
+프로젝트가 지정한 pnpm 버전은 `package.json`에서 확인할 수 있습니다. pnpm이 없다면 `npm.cmd install --global pnpm@11.16.0`으로 설치할 수 있습니다. PowerShell에서 `pnpm.ps1` 실행이 제한되는 환경이라면 `pnpm.cmd`를 사용하세요.
 
-## 테스트
+### 2. 로컬 AI 모델과 실행기 준비
+
+다운로드할 파일은 **두 개**입니다. 모델은 OpenAI의 [gpt-oss-20b](https://huggingface.co/openai/gpt-oss-20b)를 llama.cpp 팀이 GGUF 형식으로 배포한 것입니다. 이 모델은 기사 **분류와 유사 기사 판단**에만 쓰며, 요약을 생성하지 않습니다. OpenAI API 키, ChatGPT 구독, Ollama는 필요하지 않습니다.
+
+| 무엇을 내려받나요? | 정확한 파일 |
+| --- | --- |
+| [gpt-oss-20b MXFP4 GGUF (Hugging Face, 고정 리비전)](https://huggingface.co/ggml-org/gpt-oss-20b-GGUF/blob/ef9b12f2ff56c69cf32153a02784e7a3c88bf524/gpt-oss-20b-MXFP4.gguf) | `gpt-oss-20b-MXFP4.gguf` (12,109,566,624바이트, 약 12.1 GB) |
+| [llama.cpp b11669 (GitHub Releases)](https://github.com/ggml-org/llama.cpp/releases/tag/b11669) | [`llama-b11669-bin-win-vulkan-x64.zip`](https://github.com/ggml-org/llama.cpp/releases/download/b11669/llama-b11669-bin-win-vulkan-x64.zip) |
+
+Windows x64 PC, Vulkan을 지원하는 그래픽 드라이버, 충분한 메모리와 디스크 여유가 필요합니다. 12.1 GB는 모델 **파일 크기**이며 실행에 필요한 메모리 전체가 아닙니다. 메모리와 처리 속도는 PC마다 다르므로 3단계로 먼저 확인하세요. 이 검증 목록은 위 파일 조합 전용입니다. 다른 양자화 파일이나 실행기 버전으로 바꾸거나 파일 이름만 바꿔 사용하지 마세요.
+
+1. 저장소 루트에서 `New-Item -ItemType Directory -Force -Path .\briefing-worker\runtime`을 실행하세요. 내려받은 GGUF와 ZIP을 모두 해당 폴더로 옮깁니다.
+2. **새 클론에서 처음 설치할 때**, 아래 명령으로 ZIP 체크섬을 확인하고 압축을 풉니다. ZIP 안에 있는 EXE·DLL은 함께 둡니다.
+
+   ```powershell
+   $archive = '.\briefing-worker\runtime\llama-b11669-bin-win-vulkan-x64.zip'
+   $destination = '.\briefing-worker\runtime\llama-b11669'
+   if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne '2c07574e7bde71321cb785282b20cc821e951132149eeceeea32ddebdbf0598e') {
+     throw 'llama.cpp ZIP의 SHA-256이 다릅니다. 공식 파일을 다시 다운로드하세요.'
+   }
+   if (Test-Path -LiteralPath $destination) { throw '실행기 폴더가 이미 있습니다. 기존 파일을 덮어쓰지 않습니다.' }
+   Expand-Archive -LiteralPath $archive -DestinationPath $destination
+   Copy-Item -LiteralPath '.\briefing-worker\runtime-manifest.b11669.json' -Destination '.\briefing-worker\runtime\manifest.json'
+   node --input-type=module -e "import { verifyRuntimeManifest } from './briefing-worker/local-runtime.mjs'; await verifyRuntimeManifest(); console.log('Runtime checksum OK');"
+   ```
+
+3. `Runtime checksum OK`가 나와야 다음 단계로 진행합니다. 모델을 읽어 해시를 계산하므로 시간이 걸릴 수 있습니다. 최종 배치는 아래와 같습니다. `runtime/`과 수집 데이터는 Git에 포함되지 않습니다.
+
+   ```text
+   briefing-worker/
+     runtime-manifest.b11669.json
+     runtime/
+       manifest.json
+       gpt-oss-20b-MXFP4.gguf
+       llama-b11669/
+         llama-server.exe
+         ... 릴리스 ZIP의 DLL 등
+   ```
+
+   모델만 따로 확인하려면 `Get-FileHash -LiteralPath '.\briefing-worker\runtime\gpt-oss-20b-MXFP4.gguf' -Algorithm SHA256`을 실행하세요. SHA-256은 `27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901`입니다.
+
+### 3. 게시 없이 첫 수집 실행
+
+```powershell
+node briefing-worker/cli.mjs collect --manual --minutes 10 --no-publish
+node briefing-worker/cli.mjs status
+```
+
+이 명령은 공개 RSS를 읽고, 로컬 모델 서버를 `127.0.0.1`에서 잠시 실행한 뒤 종료합니다. 데이터베이스 계정이나 배포 주소가 없어도 되며 **웹 게시와 푸시는 하지 않습니다.** 결과는 `briefing-worker/data/` 아래의 `YYYY-MM-DD.snapshot.json`과 `YYYY-MM-DD.collect.status.json`에서 확인할 수 있습니다. 날짜는 한국시간 기준입니다.
+
+수집 결과의 `counts.news`, `counts.automotive`와 `errors`를 보세요. 워커는 모델이 시작되지 않아도 명확한 제목을 규칙으로 분류할 수 있으므로, 건수가 나온 것만으로 모델이 동작했다고 판단하지 마세요. 모델을 직접 점검하려면 `node briefing-worker/evaluate-judge.mjs`를 실행하세요. 고정된 제목 표본을 모델에 보내고 로컬에 결과를 남기는 명령이며, 배포 또는 푸시를 하지 않습니다. 표본의 분류 오답과 모델 시작 실패는 구분해 확인하세요.
+
+### 4. 본인 Supabase 준비
+
+1. 새 **Supabase 프로젝트**를 만들고, [Supabase 설치 안내](supabase/README.md)에 따라 마이그레이션 11개를 파일명 순으로 적용하세요.
+2. 저장소 루트에서 `.env.example`을 `.env.local`로 복사합니다. 이미 파일이 있다면 덮어쓰지 말고 필요한 항목을 추가하세요.
+3. 프로젝트 URL과 **publishable key**를 넣습니다. 안내에 따라 게시 토큰을 하나 생성하고 **원문**을 로컬 `.env.local`의 `INGEST_TOKEN`에, **SHA-256 해시만** Supabase에 등록합니다.
+4. `pnpm dev`를 실행해 표시된 로컬 주소를 엽니다. 아직 게시한 기사가 없다면 빈 목록이 정상입니다.
+
+### 5. 웹 배포와 첫 게시
+
+1. 휴대폰에서도 보려면 본인 계정으로 이 저장소를 포크한 뒤 [Vercel에 Next.js 앱으로 가져오기](https://vercel.com/docs/frameworks/full-stack/nextjs)를 하거나, 같은 Next.js 앱을 다른 HTTPS 서버에 배포합니다. 정적 파일 호스팅만으로는 게시·푸시 API가 작동하지 않습니다. 호스팅 요금과 사용 한도는 본인 계정에서 확인하세요.
+2. [Vercel 환경 변수](https://vercel.com/docs/environment-variables)에 아래 표의 **웹 서버** 값을 넣고 배포합니다. 푸시를 사용하려면 배포 전에 `pnpm exec web-push generate-vapid-keys`로 VAPID 키 쌍을 한 번 생성해 세 변수를 함께 설정하세요. 키 원문은 개인 터미널에서만 다루고, 키를 교체하면 기존 구독에 재등록이 필요할 수 있습니다. 공개 키를 바꾸면 앱도 다시 빌드·배포하세요.
+3. PC의 `.env.local`에 배포한 HTTPS 주소와 정확한 호스트명을 설정합니다. 예를 들어 주소가 `https://briefing.example.com`이면 `DIGEST_ALLOWED_HOST`는 `briefing.example.com`입니다. 예제 주소가 아닌 본인 서비스 주소를 쓰세요. 게시 명령에는 `http://localhost`를 사용할 수 없습니다.
+4. 같은 날의 로컬 수집 결과가 준비되어 있다면 다음 명령으로 **본인 서버에 실제 게시**합니다. 날짜가 바뀌었다면 3단계를 한 번 실행해 그날 결과를 만드세요.
+
+   ```powershell
+   node briefing-worker/cli.mjs publish
+   ```
+
+5. 반환된 게시 건수와 `briefing-worker/data/YYYY-MM-DD.receipt.json`의 `components`를 확인합니다. 영수증은 서버에서 날짜·건수·내용 해시를 다시 확인한 결과입니다. `partial`이면 뉴스와 자동차 중 어느 목록이 검증됐는지 확인하세요. 마지막으로 웹에서 날짜와 기사 원문 링크를 확인합니다. **이 게시 명령은 알림을 보내지 않습니다.**
+
+| 환경 변수 | 설정 위치 | 내용 |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | 웹 서버, 로컬 웹 개발 시 PC | 본인 Supabase 프로젝트 URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | 웹 서버, 로컬 웹 개발 시 PC | 본인 Supabase publishable key. `service_role`이나 secret key 사용 금지 |
+| `INGEST_TOKEN` | PC 워커 + 웹 서버 | 같은 게시 토큰 원문. Supabase에는 해시만 등록 |
+| `DIGEST_API_URL` / `DIGEST_ALLOWED_HOST` | PC 워커 | 본인 브리핑 HTTPS 주소 / 허용할 정확한 호스트명 |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | 웹 서버, 푸시 사용 시 | VAPID 공개 키 |
+| `VAPID_PRIVATE_KEY` | 웹 서버, 푸시 사용 시 | 같은 쌍의 VAPID 개인 키 |
+| `VAPID_SUBJECT` | 웹 서버, 푸시 사용 시 | 발송자 연락처 `mailto:` 주소 또는 본인 HTTPS 주소 |
+| `NAVER_MAP_CLIENT_ID` / `OPINET_API_KEY` | 웹 서버, 선택 | 네이버 지도 표시 / 오피넷 유가 조회 |
+
+`NEXT_PUBLIC_` 값은 브라우저에서 볼 수 있습니다. 비밀값에는 이 접두사를 붙이지 말고, 호스팅 서비스의 비밀값 설정과 Git에서 제외된 `.env.local`만 사용하세요.
+
+### 6. Windows 예약 실행 및 폰 알림 (선택)
+
+수동 수집과 게시가 확인된 뒤에만 진행하세요. Windows 예약 작업은 PATH의 프로그램이 아니라 아래 **두 경로**를 직접 사용합니다. 각 프로그램의 공식 Windows x64 ZIP을 준비해 폴더 구조를 맞춥니다.
+
+| 다운로드 | ZIP을 푼 뒤 확인할 경로 |
+| --- | --- |
+| [Node.js 24 다운로드 목록](https://nodejs.org/dist/latest-v24.x/)에서 `node-v24.*-win-x64.zip` | `runtime/node/node.exe` |
+| [PowerShell 7 Windows x64 ZIP](https://learn.microsoft.com/en-us/powershell/scripting/install/installing-powershell-on-windows#installing-the-zip-package) | `runtime/powershell/pwsh.exe` |
+
+PowerShell은 `pwsh.exe`만 복사하지 말고 함께 제공된 DLL과 나머지 파일을 같은 폴더에 보관하세요. 이 `runtime/`은 2단계의 `briefing-worker/runtime/`과 다른 폴더입니다. PC의 시간대가 `Korea Standard Time`인지 확인하고, 저장소 루트에서 다음 명령을 실행합니다.
+
+```powershell
+Get-TimeZone
+& '.\runtime\node\node.exe' --version
+& '.\runtime\powershell\pwsh.exe' -NoProfile -File '.\briefing-worker\register-tasks.ps1' -Enable
+Get-ScheduledTask -TaskName 'DailyBriefing-Prepare','DailyBriefing-Notify','DailyBriefing-Recover' |
+  Select-Object TaskName, State
+```
+
+`-Enable`은 작업을 실제로 켭니다. 등록만 하고 비활성 상태로 두려면 옵션을 빼세요. 같은 이름의 다른 예약 작업이 있다는 오류가 나면 덮어쓰지 말고 기존 작업 소유를 확인하세요.
+
+- **05:50** 수집·분류·게시 준비, **07:00** 알림, **07:15부터 정오 전까지** 15분 간격으로 보완합니다(한국시간). 작업별 시간과 하루 모델 처리 예산이 제한되므로 80건이 항상 채워지지는 않습니다.
+- 예약 시각에 PC가 켜져 있고 사용자 로그인이 유지되며 인터넷에 연결되어 있어야 합니다. 등록 후 Windows 작업 스케줄러의 최근 실행 결과와 `briefing-worker/data/launcher-logs/`를 확인하세요.
+- 알림을 사용할 기기에서는 배포 사이트를 홈 화면에 추가하고 앱에서 알림을 허용하세요. iPhone/iPad는 지원되는 Safari에서 홈 화면에 추가한 뒤 설치된 앱 안에서 권한을 켭니다. 정상 접수 기록과 실제 기기 화면 표시는 별개입니다.
+- 알림 없이 05:50 수집·게시만 자동화하려면 `-Enable` 없이 등록한 뒤 `Enable-ScheduledTask -TaskName 'DailyBriefing-Prepare'`만 실행하세요. `Notify`와 `Recover`는 끈 상태로 둡니다. 보완 작업도 알림을 재시도하기 때문에 알림 작업만 끄면 충분하지 않습니다. 이 구성에는 07:15 이후 자동 보완이 없으며, 게시 자체는 VAPID 없이 사용할 수 있습니다.
+
+## 문제 해결 및 테스트
+
+| 증상 | 확인할 것 |
+| --- | --- |
+| `RUNTIME_CHECKSUM_MISMATCH` 또는 런타임 파일 없음 | GGUF 리비전, ZIP 종류, 파일 배치, 함께 풀린 DLL을 다시 확인합니다. 검증을 끄거나 해시를 임의로 수정하지 마세요. |
+| `MODEL_START_UNAVAILABLE` 또는 모델 점검 실패 | Vulkan 드라이버와 사용 가능한 메모리, `llama-server.exe` 경로를 확인합니다. 워커가 좁은 규칙으로 일부 결과를 보존할 수 있습니다. |
+| `UNSAFE_PUBLICATION_ENDPOINT`, `MISSING_INGEST_TOKEN` | PC의 HTTPS 주소·허용 호스트가 일치하는지, `.env.local`의 토큰 이름과 값이 맞는지 확인합니다. |
+| `READBACK_HTTP_401`, `READBACK_HTTP_502` 또는 게시 확인 불일치 | 토큰 원문의 SHA-256이 Supabase 값과 같은지, 마이그레이션이 순서대로 모두 적용됐는지, 게시 날짜·내용이 일치하는지 확인합니다. |
+| 웹만 열리고 목록이 비어 있음 | 아직 첫 게시 전인지, Supabase 프로젝트 URL·publishable key·읽기 권한이 맞는지 확인합니다. |
 
 ```powershell
 pnpm test
@@ -113,7 +192,7 @@ pnpm build
 node --test briefing-worker/*.test.mjs briefing-worker/worker.node.mjs
 ```
 
-일부 워커 테스트는 Windows와 별도 준비한 런타임을 필요로 합니다. 빌드나 단위 테스트의 성공만으로 외부 서비스 연결, 예약 실행, 실제 기기 알림을 보증하지 않습니다.
+전체 워커 테스트 중 Windows 실행기 테스트는 6단계의 `runtime/powershell/pwsh.exe`가 필요하지만, 예약 작업 등록이나 실제 기기 푸시는 하지 않습니다. 수집·게시·복구 방식의 세부 사항은 [워커 안내](briefing-worker/README.md)를 참고하세요.
 
 ## 개인정보와 보안
 
@@ -122,6 +201,9 @@ node --test briefing-worker/*.test.mjs briefing-worker/worker.node.mjs
 - 위치 정보는 주변 정보 조회에 사용될 수 있습니다. 기기 권한과 외부 서비스로 전송되는 정보 및 각 서비스 정책을 확인하세요.
 - 원문 링크는 각 언론사 사이트로 연결됩니다. 수집·표시·재배포 시 해당 출처의 이용 조건과 저작권을 확인해야 합니다.
 
-## 글꼴과 라이선스
+## 라이선스
 
-동봉된 Wanted Sans 글꼴은 SIL Open Font License 1.1을 따르며, 저작권 고지와 라이선스 전문은 [`public/fonts/OFL.txt`](public/fonts/OFL.txt)에 있습니다. 그 외 이 저장소의 프로젝트 코드에 대해서는 별도 오픈소스 라이선스가 아직 지정되지 않았습니다. 공개되어 있다는 사실만으로 코드의 재배포·수정 권한이 자동 부여되는 것은 아닙니다.
+이 프로젝트의 코드는 [MIT 라이선스](LICENSE)로 공개합니다. 사용·수정·재배포 시 라이선스와 저작권 고지를 유지하세요.
+
+- 동봉된 Wanted Sans는 [SIL Open Font License 1.1](public/fonts/OFL.txt)을 따릅니다.
+- 별도로 내려받는 [gpt-oss-20b 모델](https://huggingface.co/openai/gpt-oss-20b)과 [llama.cpp 실행기](https://github.com/ggml-org/llama.cpp/tree/b11669)는 각각 배포처의 라이선스와 고지를 따릅니다. 이 저장소의 MIT 라이선스는 모델 파일, 글꼴, 외부 기사 또는 타사 서비스에 적용되지 않습니다.
